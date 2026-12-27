@@ -222,8 +222,9 @@ Field Survey Codex and the Operation Harmonic Dawn campaign engine — then
 drives a real playthrough with real movement and collisions: every
 zone, every interactable, the rover, the flight to orbit and docking, the
 spacewalk and the finale. It needs a local Chrome or Chromium for the
-playthrough (set `CHROME_PATH` if it is somewhere unusual). CI runs the same
-checks on every push to `main` and every pull request.
+playthrough (set `CHROME_PATH` if it is somewhere unusual). GitHub Actions runs the same
+checks for code changes on pushes to `main` and pull requests. Changes limited to
+documentation, media or issue template files are intentionally skipped.
 
 See **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)** for debug URL parameters,
 test tuning, the project layout and conventions.

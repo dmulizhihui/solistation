@@ -27,40 +27,19 @@ npm test             # unit tests (Node) + full playthrough in headless Chrome
 npm run test:headed  # the playthrough in a visible window
 ```
 
-`npm test` is two layers. The pure-Node unit tests — `test/flight.mjs`, `test/util.mjs`,
-`test/toon.mjs`, `test/codex.mjs`, `test/missions.mjs`, `test/touchText.mjs`, `test/wildlife.mjs`, `test/gear.mjs`, `test/gamepad.mjs`, `test/controls.mjs`, `test/guide.mjs`, `test/story.mjs`, `test/handling.mjs` and `test/audio.mjs` —
-run first and need no browser: they cover the seeded-noise primitives, the
-Field Survey Codex (including persistence round-trips and milestone rules),
-the campaign engine (chapters, contextual notes, ranks, MissionManager
-notifications), the way the goal marker leads, the captions, how the rover and
-the shuttle handle, and the fixed-step Sky Run simulation. The headless-Chrome
-playthrough — `test/speedrun.mjs` driving `src/speedrun.js` — is last and
-needs a local Chrome or Chromium; set `CHROME_PATH` if it is somewhere
-unusual. After the expedition it reuses the same Chrome for `test/skyRunE2E.mjs`,
-which loads `#/sky` and checks the picker, filters, hash routes, every twist's
-scenery kit and HUD gauge, and the finish, personal-best and ghost lifecycle,
-stepping the simulation rather than waiting on the clock.
-
-The lifecycle pass also runs `test/frontierE2E.mjs` with a synthetic
-standard-mapping DualSense. It starts Last Light, checks the pack, flies
-to the Empty Arch, returns to KSO-R4, destroys the flagship, tunes both
-links and equips Afterglow. The main campaign run tests aiming against
-moving Wardens. The lifecycle test uses the damage callbacks for that step.
+`npm test` runs every Node unit test and browser lifecycle suite declared in the
+`test` script, followed by the headless-Chrome campaign, Sky Run and frontier
+playthroughs. It needs a local Chrome or Chromium; set `CHROME_PATH` if it is
+somewhere unusual.
 
 Test runs are muted. Add `--audio` to hear one, for example
 `node test/speedrun.mjs --headed --audio`.
 
 
-`npm test` checks perfect runs, boost, ghost samples, penalties and each twist on all sixty-four Sky Run courses, then plays the campaign end to end with real movement and collisions:
-every zone on the surface and on both decks of the *Shearwater*, every
-interactable, the rover, the flight to orbit and docking, the spacewalk (hull
-collision, tether and all five sensor nodes) and the campaign finale. It needs
-a local Chrome or Chromium; set `CHROME_PATH` if it is somewhere unusual. The run
-also fails if any geometry clips within 0.5 m in front of a screen.
-
-GitHub Actions runs `npm run check` and `npm test` on every push to `main` and
-on every pull request. On slow, software-rendered machines raise the runner's
-time budgets:
+GitHub Actions runs `npm run check` and `npm test` for code changes on pushes to
+`main` and pull requests. Changes limited to documentation, media or issue
+template files are intentionally skipped. On slow, software-rendered machines
+raise the runner's time budgets:
 
 | Variable | Default | Bounds |
 | --- | --- | --- |
@@ -104,6 +83,7 @@ index.html        page shell, import map, HUD, panel & codex markup
 styles.css        UI, compass, reticle, codex & photo-mode styling
 serve.js          zero-dependency static dev server
 src/main.js       bootstraps renderer, builds world, runs loop & interactions
+src/baseBuild.js  shared base geometry and placement helpers
 src/glbLoader.js  loads the committed glTF models in src/assets/
 src/assets/       Blender-built exosuit and ship models used by the game
 scripts/build_exosuit_glb.py  builds src/assets/exosuit.glb in Blender
@@ -113,6 +93,7 @@ src/materials.js  violet & starship toon/emissive palette
 src/textures.js   procedural canvas textures: speckle, decals, emblem, motes, cloud wisps
 src/screens.js    throttled live canvas displays, nameplates & deck directories
 src/codex.js      Field Survey Codex, original lore, milestones & persistence
+src/player.js     player state and movement-facing data
 src/interact.js   analytical gaze targeting, 3D radar pulse & scan beams
 src/life.js       autonomous drones (PIP-1, TERN-2, VESK-4, GULL-3), 4-mode holo, mining rig, cosmic sky (ring, moon, Indigo Giant, the Umbral Moon orbiting it, Lantern Dwarf, Frostmere, Saltmere, Dunemere, Riftmere, Tidemere, the Shardmere, the Ringmere, the Vigil sweeping its beacon light, the Stormmere with its storm-eye spot, the Phasemere sliding its terminator across the eastern sky, the Halomere's bands sweeping around its ring, the Armillary's three rings sweeping around its amber heart, the Aurora veiling the high sky, Ember Comet, clouds, meteors), gates, Serath wind drift (steady wash + the Gale Horn's swell, which the Windharp's reeds bow with)
 src/greebles.js   wall dressing generator: plates, screens, pipes, vents, pads
@@ -130,6 +111,8 @@ src/comms.js      captions and chapter cards, on the game clock
 src/companion.js  PIP-1 as company: what it says next, and showing the way on the first day
 src/guide.js      where the goal marker points: the router over doors, stairs, lift and pads, and the way round a hull (pure)
 src/ship.js       Ibis-7 shuttle: hollow hull, live cockpit, wings, spotlight
+src/shipHull.js   shuttle hull geometry and collision surfaces
+src/ships.js      shared ship definitions and class data
 src/rover.js      six-wheel surface rover with spinning wheels & headlights
 src/vehicles.js   rover driving, shuttle flight, orbital docking autopilot
 src/outside.js    terrain, mesas, road, mining camp, crystals, the Choir Spire, the Piezo Cavity, the Meridian Lens, the Windvane, the Sundial, the Stillwater Lagoon shore cup, the Driftstones, the Dusk Gate, the Wayside Shelter, the Dry Well, the Pale Crag, the Amber Cairn, the Gale Horn, the Windharp, the Hollow Spire, the Dust Bell, the Hearth, the Sunstalk, the Survey Kite, the Starwell, the Hourglass, the Sage Tree, the Glowcap Ring, the Moth Roost, the Compass, the Orrery, the Lantern Post, the Chime Tree, the Fossil Ribcage, twilight sky rig
@@ -150,7 +133,11 @@ src/lastLight.js  operation evidence, receiver state, reversible links and save 
 src/receiver.js   flight recorder, five transmissions and phase dials, styled by receiver.css
 src/inventory.js  pack transactions, field reserves, refinery recipes and upgrades
 src/packView.js   equipment, cargo, crafting and deployment with packArt.js and pack.css
+src/packArt.js    equipment and cargo artwork definitions
 src/armory.js     weapon stats and unlocks, with models in frameModels.js and lockerModels.js
+src/frameModels.js weapon model definitions
+src/lockerModels.js locker model definitions
+src/skills.js     skill definitions and progression helpers
 src/gearSites.js  where lockers, salvage pods and Warden vaults stand
 src/gear.js       lockers and the held tools: mining beam, blaster (+ Charged Plasma Lance alt-fire), grappling hook, suit shield
 src/cover.js      shared projectile and sight tests against outdoor collision profiles
@@ -164,12 +151,14 @@ src/wardens.js    the sentries (and Sovereign Vault Warden Overlord boss) that g
 src/wardenFields.js   vault mechanisms and Sovereign shockwave
 src/kitHud.js     toolbelt, shield, pickup ticker, damage and heat
 src/worldMap.js   the survey map and its song tracker
+src/worldEvents.js world event state and event scheduling
 src/landmarks.js  one table per surface landmark: milestone, prompt, cue, flashes, shimmer, update args and hum (main.js wires them all from it)
 src/space.js      asteroid belt (with crystalline ore asteroids), interactive derelict relay, visitable Vespera Shard moonlet & Cryo-Comet Halcyon, stars, Serath orbit
 src/spaceMining.js Ibis-7 twin pulse cannon, asteroid & Raider target lock, fracture shards & Field Pack harvesting
 src/spaceCombat.js Rogue Sentinel Raider squadrons, Ibis-7 Deflector Shield, barrel-roll evade & orbital salvage
 src/shipDetail.js class-specific hull, engine and instrument details
 src/bellwether.js flagship, relay shields and railgun, with moths in lanternMoths.js
+src/lanternMoths.js flagship moth animation helpers
 src/galaxyMap.js  Serath orrery, star systems and routes
 src/deepSpace.js  disposable survey fields, relics, asteroids and mines
 src/orbitalSky.js procedural planetary vistas for survey flights
@@ -196,6 +185,7 @@ src/raceway.js    per-twist scenery kits, gates, guide diamonds and wind streaks
 src/flightScore.js  procedural fallback for the arcade score
 src/gamepad.js    PS5 DualSense / Xbox / Nintendo controller input, native glyphs, ADS zoom, dual-rumble haptics, and Borderlands/NMS bindings
 src/focusNav.js   focus stepping, directional moves and slider/dropdown edits for pad menus
+src/visorScan.js   visor scan contacts, scan beam and readouts
 src/eva.js        spacewalk: hull ray collision, tether, exterior sensor nodes
 src/missions.js   Operation Harmonic Dawn campaign chapters and ranks
 src/toys.js       grav-orbs, rover circuit, crystal synth, aurora finale
